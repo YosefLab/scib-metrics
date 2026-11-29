@@ -25,3 +25,10 @@ docs/notebooks/data/
 
 # IDEs
 /.idea/
+
+# Local files (generated or not part of the repo)
+/docs/reference/
+/uv.lock
+/AI_HANDOFF.md
+/docs/superpowers/
+.ipynb_checkpoints/

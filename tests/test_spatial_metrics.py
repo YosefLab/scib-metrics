@@ -245,6 +245,39 @@ def test_benchmarker_spatial_weight_in_total():
     # With weight=0.2 the totals should differ from weight=0.0
     assert not np.allclose(r0.values, r1.values)
 
+    # Total is a normalised weighted average, so it stays on the [0, 1] scale.
+    res1 = bm1.get_results()
+    spatial = res1.loc[emb_keys, "Coordinate preservation"].astype(float)
+    base = 0.4 * res1.loc[emb_keys, "Batch correction"].astype(float) + 0.6 * res1.loc[
+        emb_keys, "Bio conservation"
+    ].astype(float)
+    np.testing.assert_allclose(r1.values, ((base + 0.2 * spatial) / 1.2).values)
+    assert ((r1 >= 0) & (r1 <= 1)).all()
+
+
+def test_benchmarker_spatial_only_skips_legacy_neighbors():
+    """Spatial-only benchmarks on < 90 spots must not request 90-neighbour graphs."""
+    adata, emb_keys, batch_key, labels_key = dummy_spatial_benchmarker_adata()
+    adata = adata[:60].copy()
+
+    def strict_neighbors(X, k):
+        raise AssertionError(f"legacy neighbour graph requested (k={k}) for a spatial-only benchmark")
+
+    bm = Benchmarker(
+        adata,
+        batch_key,
+        labels_key,
+        emb_keys,
+        bio_conservation_metrics=None,
+        batch_correction_metrics=None,
+        spatial_key="spatial",
+        pre_integrated_embedding_obsm_key=emb_keys[0],
+        progress_bar=False,
+    )
+    bm.prepare(neighbor_computer=strict_neighbors)
+    bm.benchmark()
+    assert "MRRE" in bm.get_results().columns
+
 
 def test_benchmarker_embedding_spatial_scores_vary():
     """Embedding-based spatial metrics should differ across different embeddings."""
@@ -1146,3 +1179,25 @@ def test_spatial_neighbours_are_adjacent_cells_at_defaults():
         coords + np.random.default_rng(3).normal(scale=5, size=coords.shape), coords, max_cells=len(coords)
     )
     assert a == pytest.approx(b, abs=0.03)
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_spatial_metrics_tiny_inputs_are_finite(n):
+    """Tiny inputs (e.g. a one-cell sample) must return a finite score in [0, 1]."""
+    import warnings
+
+    rng = np.random.default_rng(0)
+    emb, coords = rng.normal(size=(n, 3)), rng.normal(size=(n, 2))
+    scores = [
+        scib_metrics.spatial_mrre(emb, coords),
+        scib_metrics.spatial_knn_overlap(emb, coords),
+        scib_metrics.spatial_distance_correlation(emb, coords),
+        scib_metrics.spatial_pas(emb, coords),
+        scib_metrics.spatial_chaos(emb, coords),
+        scib_metrics.spatial_niche_knn_overlap(emb, coords, emb),
+        scib_metrics.spatial_neighbor_knn_overlap(emb, np.zeros((n, 1), dtype=int)),
+    ]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        scores.append(scib_metrics.spatial_morans_i(emb, coords))
+    assert all(np.isfinite(s) and 0.0 <= s <= 1.0 for s in scores)

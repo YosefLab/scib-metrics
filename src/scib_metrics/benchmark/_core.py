@@ -252,6 +252,17 @@ class Benchmarker:
         using the default :class:`SpatialConservation` configuration unless
         ``spatial_conservation_metrics`` is explicitly passed as ``None``
         to opt out.  Spatial metrics are never computed when this is ``None``.
+    spatial_conservation_weight
+        Weight of the spatial score (mean of the enabled spatial groups) in
+        ``Total``. ``Total = (0.4 * batch + 0.6 * bio + w * spatial) / (1 + w)``,
+        so it stays in ``[0, 1]``. Default ``0.0``: spatial scores are reported
+        but do not change ``Total``.
+    niche_preservation
+        Optional :class:`NichePreservation` configuration. Off by default.
+        Requires ``spatial_key``.
+    domain_boundary
+        Optional :class:`DomainBoundary` configuration. Off by default.
+        Requires ``spatial_key``.
     spatial_sample_key
         Optional key in ``adata.obs`` identifying independent spatial samples
         or tissue sections. When provided, spatial, niche, and domain-boundary
@@ -462,28 +473,30 @@ class Benchmarker:
                     self._adata.obsm[self._pre_integrated_embedding_obsm_key]
                 )
 
-        # Compute neighbors
-        if self._compute_neighbors:
+        # Compute neighbors.  Only bio-conservation and batch-correction metrics
+        # use these graphs; spatial metrics build their own, so a spatial-only
+        # benchmark skips this step.
+        needs_neighbors = self._bio_conservation_metrics is not None or self._batch_correction_metrics is not None
+        if self._compute_neighbors and needs_neighbors:
             progress = self._emb_adatas.values()
             if self._progress_bar:
                 progress = tqdm(progress, desc="Computing neighbors")
 
+            k = min(max(self._neighbor_values), self._adata.n_obs - 1)
             for ad in progress:
                 if neighbor_computer is not None:
-                    neigh_result = neighbor_computer(ad.X, max(self._neighbor_values))
+                    neigh_result = neighbor_computer(ad.X, k)
                 else:
-                    neigh_result = pynndescent(
-                        ad.X, n_neighbors=max(self._neighbor_values), random_state=0, n_jobs=self._n_jobs
-                    )
+                    neigh_result = pynndescent(ad.X, n_neighbors=k, random_state=0, n_jobs=self._n_jobs)
                 for n in self._neighbor_values:
-                    ad.uns[f"{n}_neighbor_res"] = neigh_result.subset_neighbors(n=n)
-        else:
+                    ad.uns[f"{n}_neighbor_res"] = neigh_result.subset_neighbors(n=min(n, k))
+        elif not self._compute_neighbors:
             warnings.warn(
                 "Computing Neighbors Skipped",
                 UserWarning,
             )
 
-        if self._region_key is not None:
+        if self._region_key is not None and needs_neighbors:
             self._prepare_region_adatas(neighbor_computer)
 
         self._prepared = True
@@ -692,8 +705,9 @@ class Benchmarker:
 
         # Build Total score.  Weights follow the original scIB manuscript
         # (0.4 batch + 0.6 bio).  Spatial axes are averaged across all enabled
-        # spatial groups and added with spatial_conservation_weight (default 0.0
-        # so they do not affect Total unless explicitly enabled).
+        # spatial groups and enter a normalised weighted average with weight
+        # spatial_conservation_weight (default 0.0, so they do not affect Total
+        # unless explicitly enabled).  Total stays on the [0, 1] scale.
         if self._batch_correction_metrics is not None and self._bio_conservation_metrics is not None:
             total = 0.4 * per_class_score["Batch correction"] + 0.6 * per_class_score["Bio conservation"]
             if self._spatial_conservation_weight > 0.0:
@@ -704,7 +718,8 @@ class Benchmarker:
                 ]
                 if _spatial_groups:
                     spatial_mean = sum(per_class_score[g] for g in _spatial_groups) / len(_spatial_groups)
-                    total = total + self._spatial_conservation_weight * spatial_mean
+                    w = self._spatial_conservation_weight
+                    total = (total + w * spatial_mean) / (1.0 + w)
             per_class_score["Total"] = total
 
         df = pd.concat([df.transpose(), per_class_score], axis=1)

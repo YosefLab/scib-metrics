@@ -358,6 +358,8 @@ def spatial_morans_i(
     n = len(X_embedding)
 
     k = min(n_neighbors, n - 1)
+    if k == 0:
+        return 1.0
     nn = NearestNeighbors(n_neighbors=k + 1, algorithm="kd_tree").fit(spatial_coords)
     _, inds = nn.kneighbors(spatial_coords)
     inds = inds[:, 1:]  # (n, k), exclude self
@@ -773,6 +775,8 @@ def spatial_chaos(
         spatial_coords = spatial_coords[idx]
         n = max_cells
 
+    if n < 2:
+        return 1.0
     n_clusters = min(n_clusters, n - 1)
     cluster_labels = _cluster_embedding(X_embedding, n_clusters, seed)
 

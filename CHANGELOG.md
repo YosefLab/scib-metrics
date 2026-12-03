@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning][].
 
 ## Unreleased
 
+### Added
+
+- {meth}`scib_metrics.benchmark.Benchmarker.plot_results_table` takes an optional `ax` to draw the
+  table into, e.g. a panel of a larger figure.
+
 ## 0.6.3 (2026-11-10)
 
 ### Fixed

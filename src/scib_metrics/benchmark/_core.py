@@ -414,12 +414,14 @@ class Benchmarker:
             # aggregate score columns are drawn with `plot_fn=bar`, whose value label is a raw
             # `ax.text` call inside an inset axes, so those cells are silently skipped and the
             # label stays black even on the near-black end of the colormap. Recolor them here
-            # using the same colormap and value the bar itself was drawn with.
+            # using the same colormap and value the bar itself was drawn with. `bar` puts the label
+            # after a short bar rather than inside it; that label keeps the default text color.
             for col in score_cols:
                 for cell in tab.get_column(col).cells:
-                    text_color = contrasting_font_color(mpl.cm.YlGnBu(float(cell.content)))
+                    value = float(cell.content)
                     for text in cell.axes_inset.texts:
-                        text.set_color(text_color)
+                        if text.get_position()[0] < value:
+                            text.set_color(contrasting_font_color(mpl.cm.YlGnBu(value)))
         if own_figure and show:
             plt.show()
         if own_figure and save_dir is not None:

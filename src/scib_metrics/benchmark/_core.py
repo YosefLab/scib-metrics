@@ -312,7 +312,13 @@ class Benchmarker:
         df.loc[_METRIC_TYPE, per_class_score.columns] = _AGGREGATE_SCORE
         return df
 
-    def plot_results_table(self, min_max_scale: bool = False, show: bool = True, save_dir: str | None = None) -> Table:
+    def plot_results_table(
+        self,
+        min_max_scale: bool = False,
+        show: bool = True,
+        save_dir: str | None = None,
+        ax: mpl.axes.Axes | None = None,
+    ) -> Table:
         """Plot the benchmarking results.
 
         Parameters
@@ -323,6 +329,9 @@ class Benchmarker:
             Whether to show the plot.
         save_dir
             The directory to save the plot to. If `None`, the plot is not saved.
+        ax
+            Axes to draw the table into, e.g. a panel of a larger figure. If given, no figure is created and
+            `show` and `save_dir` are ignored.
         """
         num_embeds = len(self._embedding_obsm_keys)
         cmap_fn = lambda col_data: normed_cmap(col_data, cmap=mpl.cm.PRGn, num_stds=2.5)
@@ -382,7 +391,9 @@ class Benchmarker:
         ]
         # Allow to manipulate text post-hoc (in illustrator)
         with mpl.rc_context({"svg.fonttype": "none"}):
-            fig, ax = plt.subplots(figsize=(len(df.columns) * 1.25, 3 + 0.3 * num_embeds))
+            own_figure = ax is None
+            if own_figure:
+                fig, ax = plt.subplots(figsize=(len(df.columns) * 1.25, 3 + 0.3 * num_embeds))
             tab = Table(
                 plot_df,
                 cell_kw={
@@ -409,9 +420,9 @@ class Benchmarker:
                     text_color = contrasting_font_color(mpl.cm.YlGnBu(float(cell.content)))
                     for text in cell.axes_inset.texts:
                         text.set_color(text_color)
-        if show:
+        if own_figure and show:
             plt.show()
-        if save_dir is not None:
+        if own_figure and save_dir is not None:
             fig.savefig(os.path.join(save_dir, "scib_results.svg"), facecolor=ax.get_facecolor(), dpi=300)
 
         return tab

@@ -119,3 +119,18 @@ def test_benchmarker_min_max_scale():
     assert isinstance(results, pd.DataFrame)
     assert (results.loc["Metric Type", ["Batch correction", "Bio conservation", "Total"]] == "Aggregate score").all()
     bm.plot_results_table(min_max_scale=True, show=False)
+
+
+def test_benchmarker_plot_results_table_into_ax(tmp_path):
+    import matplotlib.pyplot as plt
+
+    ad, emb_keys, batch_key, labels_key = dummy_benchmarker_adata()
+    bm = Benchmarker(ad, batch_key, labels_key, emb_keys)
+    bm.benchmark()
+    fig, ax = plt.subplots()
+    figures = plt.get_fignums()
+    tab = bm.plot_results_table(ax=ax, save_dir=str(tmp_path))
+    assert tab.ax is ax
+    assert plt.get_fignums() == figures
+    assert not any(tmp_path.iterdir())
+    plt.close(fig)

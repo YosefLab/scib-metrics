@@ -25,3 +25,7 @@ docs/notebooks/data/
 
 # IDEs
 /.idea/
+
+# Superpowers (local AI workflow files)
+.superpowers/
+superpowers/

@@ -204,6 +204,52 @@ def test_kbet_per_label():
     assert isinstance(score, float)
 
 
+def test_kbet_per_label_diffusion_n_comps_not_mutated_across_labels(monkeypatch):
+    rng = np.random.default_rng(42)
+    # Small cluster (12 cells), single-component large cluster (80 cells),
+    # and two-component large cluster (two well-separated 40-cell subclusters)
+    X_small = rng.normal(loc=0.0, scale=0.5, size=(12, 10))
+    X_large_single = rng.normal(loc=20.0, scale=0.5, size=(80, 10))
+    X_large_multi = np.vstack(
+        [
+            rng.normal(loc=40.0, scale=0.5, size=(40, 10)),
+            rng.normal(loc=60.0, scale=0.5, size=(40, 10)),
+        ]
+    )
+    X = np.vstack([X_small, X_large_single, X_large_multi])
+    batches = np.array([0, 1] * 6 + [0, 1] * 40 + [0, 1] * 40)
+    nbrs = NearestNeighbors(n_neighbors=15).fit(X)
+    dists, inds = nbrs.kneighbors(X)
+    nn_res = NeighborsResults(indices=inds, distances=dists)
+
+    recorded_n_comps = []
+    orig_diffusion_nn = scib_metrics.metrics._kbet.diffusion_nn
+
+    def spy_diffusion_nn(conn_graph, k, n_comps=100):
+        recorded_n_comps.append((conn_graph.shape[0], n_comps))
+        return orig_diffusion_nn(conn_graph, k=k, n_comps=n_comps)
+
+    monkeypatch.setattr(scib_metrics.metrics._kbet, "diffusion_nn", spy_diffusion_nn)
+
+    labels_small_first = np.array(["A_small"] * 12 + ["B_single"] * 80 + ["C_multi"] * 80)
+    _, df_small_first = scib_metrics.kbet_per_label(
+        nn_res, batches, labels_small_first, diffusion_n_comps=50, return_df=True
+    )
+    assert recorded_n_comps == [(12, 11), (80, 50), (80, 50)]
+
+    recorded_n_comps.clear()
+    labels_small_last = np.array(["Z_small"] * 12 + ["B_single"] * 80 + ["C_multi"] * 80)
+    _, df_small_last = scib_metrics.kbet_per_label(
+        nn_res, batches, labels_small_last, diffusion_n_comps=50, return_df=True
+    )
+    assert recorded_n_comps == [(80, 50), (80, 50), (12, 11)]
+
+    scores_first = df_small_first.set_index("cluster")["kBET"]
+    scores_last = df_small_last.set_index("cluster")["kBET"]
+    assert scores_first["B_single"] == pytest.approx(scores_last["B_single"])
+    assert scores_first["C_multi"] == pytest.approx(scores_last["C_multi"])
+
+
 def test_graph_connectivity():
     X, labels = dummy_x_labels(symmetric_positive=True, x_is_neighbors_results=True)
     metric = scib_metrics.graph_connectivity(X, labels)

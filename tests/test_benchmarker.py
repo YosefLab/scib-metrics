@@ -22,6 +22,29 @@ def test_benchmarker():
     bm.plot_results_table()
 
 
+def test_plot_results_table_bar_label_colors():
+    """A label inside a bar contrasts with the bar; one after a short bar keeps the default text color."""
+    import matplotlib as mpl
+    from plottable.font import contrasting_font_color
+
+    ad, emb_keys, batch_key, labels_key = dummy_benchmarker_adata()
+    bm = Benchmarker(ad, batch_key, labels_key, emb_keys)
+    bm.benchmark()
+    tab = bm.plot_results_table(show=False)
+    n_outside = 0
+    for col in ("Batch correction", "Bio conservation", "Total"):
+        for cell in tab.get_column(col).cells:
+            value = float(cell.content)
+            (text,) = cell.axes_inset.texts
+            if text.get_position()[0] < value:
+                expected = contrasting_font_color(mpl.cm.YlGnBu(value))
+            else:
+                expected = mpl.rcParams["text.color"]
+                n_outside += 1
+            assert mpl.colors.same_color(text.get_color(), expected), (col, value, text.get_color())
+    assert n_outside > 0, "no label after a bar: the test data does not cover that case"
+
+
 def test_benchmarker_default():
     ad, emb_keys, batch_key, labels_key = dummy_benchmarker_adata()
     bm = Benchmarker(

@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning][].
 
 ### Fixed
 
+- Fix {meth}`scib_metrics.benchmark.Benchmarker.plot_results_table` coloring the label of a short
+  aggregate score bar for the bar: the label sits after the bar, on the table background, and now
+  keeps the default text color.
 - Fix {class}`scib_metrics.nearest_neighbors.NeighborsResults` connectivities computation
   (used by the Leiden-based NMI/ARI, kBET and the {class}`scib_metrics.benchmark.Benchmarker`)
   raising a `numba` `TypingError` with `umap-learn` 0.6, whose stricter compiled signatures

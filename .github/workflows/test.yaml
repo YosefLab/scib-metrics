@@ -78,8 +78,8 @@ jobs:
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: ${{ matrix.env.python }}
-      - name: Install BLAS (required to build harmonypy from source on Python versions without prebuilt wheels)
-        run: sudo apt-get update && sudo apt-get install -y libopenblas-dev
+      - name: Install BLAS and HDF5 (required to build harmonypy and h5py from source on Python versions without prebuilt wheels)
+        run: sudo apt-get update && sudo apt-get install -y libopenblas-dev libhdf5-dev pkg-config
       - name: create hatch environment
         run: uvx hatch env create ${{ matrix.env.name }}
       - name: list all installed package versions

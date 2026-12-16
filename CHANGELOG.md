@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning][].
 
 ## Unreleased
 
+### Added
+
+- Add support for Python 3.15; the test suite runs on Python 3.13, 3.14 and 3.15, and the
+  pre-release dependency job runs on Python 3.15, {pr}`322`.
+
 ## 0.6.3 (2026-12-08)
 
 ### Added

@@ -154,6 +154,11 @@ class Benchmarker:
         self._adata = adata
         self._embedding_obsm_keys = embedding_obsm_keys
         self._pre_integrated_embedding_obsm_key = pre_integrated_embedding_obsm_key
+        # Treat a fully disabled collection like None for both aggregation and plotting.
+        if bio_conservation_metrics is not None and not any(asdict(bio_conservation_metrics).values()):
+            bio_conservation_metrics = None
+        if batch_correction_metrics is not None and not any(asdict(batch_correction_metrics).values()):
+            batch_correction_metrics = None
         self._bio_conservation_metrics = bio_conservation_metrics
         self._batch_correction_metrics = batch_correction_metrics
         self._results = pd.DataFrame(columns=list(self._embedding_obsm_keys) + [_METRIC_TYPE])
@@ -238,7 +243,7 @@ class Benchmarker:
             self.prepare()
 
         num_metrics = sum(
-            [sum([v is not False for v in asdict(met_col)]) for met_col in self._metric_collection_dict.values()]
+            1 for collection in self._metric_collection_dict.values() for value in asdict(collection).values() if value
         )
 
         progress_embs = self._emb_adatas.items()

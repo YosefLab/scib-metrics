@@ -23,4 +23,6 @@ def test_neighbors_results(n):
         neigh_result.indices[:, :n], neigh_result.distances[:, :n], n_obs=adata.n_obs, n_neighbors=n
     )
 
-    np.testing.assert_allclose(new_connect.toarray(), sc_connect.toarray())
+    # scanpy >= 1.13.1 selects umap-learn's non-compatibility kernel (umap-learn >= 0.6), which
+    # agrees with the default kernel used here only up to float32 precision (~3e-5 relative).
+    np.testing.assert_allclose(new_connect.toarray(), sc_connect.toarray(), rtol=1e-4)

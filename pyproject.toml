@@ -21,21 +21,22 @@ classifiers = [
 dependencies = [
   "anndata",
   "chex",
-  "igraph>0.9",
+  "igraph",
   "jax",
   "jaxlib",
   "matplotlib",
-  "numba>=0.59",
+  "numba>=0.63",
   "numpy",
   "pandas",
   "plottable",
   "pynndescent",
   "rich",
-  "scanpy>=1.9",
+  "scanpy",
   "scikit-learn",
   "scipy",
+  "sparse>=0.14",
   "tqdm",
-  "umap-learn>=0.5",
+  "umap-learn",
 ]
 optional-dependencies.parallel = [ "joblib" ]
 optional-dependencies.tutorial = [
@@ -56,7 +57,7 @@ urls.Homepage = "https://github.com/YosefLab/scib-metrics"
 urls.Source = "https://github.com/YosefLab/scib-metrics"
 
 [dependency-groups]
-dev = [ "prek", "twine>=4.0.2" ]
+dev = [ "prek", "twine" ]
 test = [
   "coverage>=7.10",
   "harmonypy",
@@ -69,12 +70,11 @@ doc = [
   "ipykernel",
   # For notebooks
   "ipython",
-  "numba>=0.57.1",
   "pybtex-docutils>=1",
   "scverse-doc[full]>=0.4",
-  "sphinx>=9.1",
+  "sphinx",
   "sphinx-autodoc-typehints",
-  "sphinxcontrib-bibtex>=2.6",
+  "sphinxcontrib-bibtex",
 ]
 
 [tool.hatch]

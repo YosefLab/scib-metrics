@@ -16,6 +16,7 @@ Quickstart <notebooks/lung_example>
 :maxdepth: 2
 :titlesonly: true
 
+ecosystem.md
 tutorials.md
 contributing.md
 template_usage.md

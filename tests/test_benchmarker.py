@@ -80,6 +80,40 @@ def test_benchmarker_custom_metric_booleans():
     assert "sbee" not in results.columns
 
 
+@pytest.mark.parametrize("group", ["Bio conservation", "Batch correction", None])
+def test_benchmarker_disabled_metric_groups(group):
+    ad, emb_keys, labels_key, batch_key = dummy_benchmarker_adata()
+    emb_keys = emb_keys[:2]
+    bio = BioConservation(
+        isolated_labels=False,
+        nmi_ari_cluster_labels_kmeans=False,
+        silhouette_label=group == "Bio conservation",
+        clisi_knn=False,
+    )
+    batch = BatchCorrection(
+        bras=group == "Batch correction",
+        ilisi_knn=False,
+        kbet_per_label=False,
+        graph_connectivity=False,
+        pcr_comparison=False,
+    )
+    if group is None:
+        with pytest.raises(ValueError, match="Either batch or bio"):
+            Benchmarker(
+                ad, batch_key, labels_key, emb_keys, bio_conservation_metrics=bio, batch_correction_metrics=batch
+            )
+        return
+
+    bm = Benchmarker(ad, batch_key, labels_key, emb_keys, bio_conservation_metrics=bio, batch_correction_metrics=batch)
+    bm._compute_neighbors = False
+    with pytest.warns(UserWarning, match="Computing Neighbors Skipped"):
+        bm.benchmark()
+    results = bm.get_results()
+    assert group in results.columns
+    assert "Total" not in results.columns
+    bm.plot_results_table(show=False)
+
+
 def test_benchmarker_sbee_disabled():
     bc = BatchCorrection(sbee=False)
     ad, emb_keys, batch_key, labels_key = dummy_benchmarker_adata()

@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning][].
 
 ## Unreleased
 
+### Fixed
+
+- Fix {class}`scib_metrics.benchmark.Benchmarker` raising a `KeyError` in the results and the
+  results table plot when every metric in a {class}`scib_metrics.benchmark.BioConservation` or
+  {class}`scib_metrics.benchmark.BatchCorrection` collection is disabled; such a collection is now
+  treated like `None`, {pr}`325`.
+
 ## 0.6.3 (2026-12-08)
 
 ### Added

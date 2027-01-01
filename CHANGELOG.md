@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning][].
 
 ## Unreleased
 
+### Added
+
+- Add {func}`scib_metrics.balanced_ami_ari_cluster_labels_kmeans` and
+  {func}`scib_metrics.balanced_ami_ari_cluster_labels_leiden`, which weight every label equally when scoring
+  clusters {cite:p}`maan2024characterizing`. They are off by default in
+  {class}`scib_metrics.benchmark.BioConservation`, {issue}`51`.
+
 ## 0.6.3 (2026-12-08)
 
 ### Added

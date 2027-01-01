@@ -1,8 +1,9 @@
 import pandas as pd
 import pytest
 
+import scib_metrics
 from scib_metrics.benchmark import BatchCorrection, Benchmarker, BioConservation
-from scib_metrics.nearest_neighbors import jax_approx_min_k
+from scib_metrics.nearest_neighbors import jax_approx_min_k, pynndescent
 from tests.utils.data import dummy_benchmarker_adata
 
 
@@ -87,6 +88,32 @@ def test_benchmarker_sbee_disabled():
     bm.benchmark()
     results = bm.get_results(clean_names=False)
     assert "sbee" not in results.columns
+
+
+def test_benchmarker_balanced_ami_ari_is_opt_in():
+    ad, emb_keys, batch_key, labels_key = dummy_benchmarker_adata()
+    balanced = {
+        "balanced_ami_ari_cluster_labels_leiden": {"Balanced Leiden AMI", "Balanced Leiden ARI"},
+        "balanced_ami_ari_cluster_labels_kmeans": {"Balanced KMeans AMI", "Balanced KMeans ARI"},
+    }
+    results = {}
+    for bioc in (BioConservation(), BioConservation(**dict.fromkeys(balanced, True))):
+        bm = Benchmarker(ad, batch_key, labels_key, emb_keys[:2], bio_conservation_metrics=bioc)
+        bm.benchmark()
+        results[bioc] = bm.get_results()
+        bm.plot_results_table(show=False)
+    default, opted_in = results.values()
+    assert set(opted_in.columns) - set(default.columns) == set.union(*balanced.values())
+    shared = default.columns.drop(["Bio conservation", "Total"])
+    pd.testing.assert_frame_equal(opted_in[shared], default[shared])
+
+    X, labels = ad.obsm[emb_keys[0]], ad.obs[labels_key]
+    neighbors = pynndescent(X, n_neighbors=90, random_state=0).subset_neighbors(15)
+    leiden = scib_metrics.balanced_ami_ari_cluster_labels_leiden(neighbors, labels)
+    kmeans = scib_metrics.balanced_ami_ari_cluster_labels_kmeans(X, labels)
+    for name, scores in {"Leiden": leiden, "KMeans": kmeans}.items():
+        for score, value in scores.items():
+            assert opted_in.loc[emb_keys[0], f"Balanced {name} {score.upper()}"] == value
 
 
 def test_benchmarker_custom_metric_callable():

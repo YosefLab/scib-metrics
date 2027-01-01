@@ -39,6 +39,8 @@ scib_metrics.ilisi_knn(...)
     isolated_labels
     nmi_ari_cluster_labels_kmeans
     nmi_ari_cluster_labels_leiden
+    balanced_ami_ari_cluster_labels_kmeans
+    balanced_ami_ari_cluster_labels_leiden
     pcr_comparison
     silhouette_label
     silhouette_batch

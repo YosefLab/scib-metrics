@@ -41,6 +41,10 @@ metric_name_cleaner = {
     "nmi_ari_cluster_labels_leiden_ari": "Leiden ARI",
     "nmi_ari_cluster_labels_kmeans_nmi": "KMeans NMI",
     "nmi_ari_cluster_labels_kmeans_ari": "KMeans ARI",
+    "balanced_ami_ari_cluster_labels_leiden_ami": "Balanced Leiden AMI",
+    "balanced_ami_ari_cluster_labels_leiden_ari": "Balanced Leiden ARI",
+    "balanced_ami_ari_cluster_labels_kmeans_ami": "Balanced KMeans AMI",
+    "balanced_ami_ari_cluster_labels_kmeans_ari": "Balanced KMeans ARI",
     "clisi_knn": "cLISI",
     "ilisi_knn": "iLISI",
     "kbet_per_label": "KBET",
@@ -65,6 +69,8 @@ class BioConservation:
     nmi_ari_cluster_labels_kmeans: MetricType = True
     silhouette_label: MetricType = True
     clisi_knn: MetricType = True
+    balanced_ami_ari_cluster_labels_leiden: MetricType = False
+    balanced_ami_ari_cluster_labels_kmeans: MetricType = False
 
 
 @dataclass(frozen=True)
@@ -90,6 +96,8 @@ class MetricAnnDataAPI(Enum):
     isolated_labels = lambda ad, fn: fn(ad.X, ad.obs[_LABELS], ad.obs[_BATCH])
     nmi_ari_cluster_labels_leiden = lambda ad, fn: fn(ad.uns["15_neighbor_res"], ad.obs[_LABELS])
     nmi_ari_cluster_labels_kmeans = lambda ad, fn: fn(ad.X, ad.obs[_LABELS])
+    balanced_ami_ari_cluster_labels_leiden = lambda ad, fn: fn(ad.uns["15_neighbor_res"], ad.obs[_LABELS])
+    balanced_ami_ari_cluster_labels_kmeans = lambda ad, fn: fn(ad.X, ad.obs[_LABELS])
     silhouette_label = lambda ad, fn: fn(ad.X, ad.obs[_LABELS])
     clisi_knn = lambda ad, fn: fn(ad.uns["90_neighbor_res"], ad.obs[_LABELS])
     graph_connectivity = lambda ad, fn: fn(ad.uns["15_neighbor_res"], ad.obs[_LABELS])
